@@ -55,7 +55,7 @@ B站链接 / 分享文字
 
 ## 直接下载安装包（推荐给普通用户）
 
-1. 打开本仓库的 [Releases](https://github.com/zhaha545/bili-notes-obsidian/releases) 页面，下载 `链记-1.0.0.dmg`。
+1. 打开本仓库的 [Releases](https://github.com/zhaha545/bili-notes-obsidian/releases) 页面，下载 `Lianji-1.0.0.dmg`。
 2. 双击 DMG，把 `链记.app` 拖到「应用程序」。
 3. 首次打开时如提示“无法验证开发者”，按住 Control 点击图标 → 选择「打开」→ 再点「打开」。本项目未购买 Apple Developer 签名，因此需要这一步。
 4. 双击 DMG 中的 `配置 DeepSeek.command`，在文本编辑里填入你的 `deepseek_api_key` 并保存。

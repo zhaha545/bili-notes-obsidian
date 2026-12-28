@@ -10,7 +10,7 @@
 
 ## 3 分钟上手
 
-1. 下载本页附件 **`链记-1.0.0.dmg`**。
+1. 下载本页附件 **`Lianji-1.0.0.dmg`**。
 2. 双击 DMG，把 `链记.app` 拖到「应用程序」。
 3. 首次打开如提示“无法验证开发者”：按住 Control 点击 `链记.app` → 「打开」→「打开」。
 4. 配置 DeepSeek API Key：双击 DMG 中的 **`配置 DeepSeek.command`**，在文本编辑里填写 `deepseek_api_key` 并保存。
