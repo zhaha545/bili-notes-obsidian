@@ -12,6 +12,14 @@
     "notes",
     "macos"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zhaha545/bili-notes-obsidian.git"
+  },
+  "homepage": "https://github.com/zhaha545/bili-notes-obsidian#readme",
+  "bugs": {
+    "url": "https://github.com/zhaha545/bili-notes-obsidian/issues"
+  },
   "files": [
     "app",
     "assets",

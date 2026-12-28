@@ -59,7 +59,7 @@ B站链接 / 分享文字
 ## 安装
 
 ```bash
-git clone <your-repo-url> bili-notes-obsidian
+git clone https://github.com/zhaha545/bili-notes-obsidian.git
 cd bili-notes-obsidian
 bash scripts/bootstrap_macos.sh
 ```
