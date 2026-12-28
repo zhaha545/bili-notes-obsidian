@@ -34,7 +34,7 @@
 
 ## 系统要求
 
-- Apple Silicon macOS（M1 / M2 / M3 / M4，macOS 12+）
+- Apple Silicon macOS（M1 / M2 / M3 / M4 / M5 及后续 Apple Silicon，macOS 12+）
 - Obsidian
 - DeepSeek API Key，或兼容 Anthropic Messages 的模型服务
 - 首次下载 Whisper 模型时需要网络；生成笔记时会把逐字稿文本发送给已配置的 DeepSeek 模型
