@@ -1,0 +1,9 @@
+# Verified on macOS arm64 with Python 3.9 + Apple Silicon MLX
+yt-dlp==2025.10.14
+mlx-whisper==0.4.3
+mlx-lm==0.29.1
+mlx==0.29.3
+requests==2.32.5
+PyYAML==6.0.3
+huggingface-hub==0.36.2
+Pillow==11.3.0

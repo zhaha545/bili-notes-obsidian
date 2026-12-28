@@ -1,0 +1,35 @@
+{
+  "name": "bili-notes-obsidian",
+  "version": "1.0.0",
+  "description": "B站视频链接 → 本地 Whisper 逐字稿 → DeepSeek 知识笔记 → Obsidian",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "bilibili",
+    "whisper",
+    "deepseek",
+    "obsidian",
+    "notes",
+    "macos"
+  ],
+  "files": [
+    "app",
+    "assets",
+    "docs",
+    "scripts",
+    "README.md",
+    "LICENSE",
+    "CREDITS.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "requirements.txt",
+    "config.example.json",
+    ".env.example"
+  ],
+  "scripts": {
+    "app:notes": ".venv-mlx/bin/python app/obsidian_server.py",
+    "bootstrap": "bash scripts/bootstrap_macos.sh",
+    "test": "node --test tests/*.test.js"
+  }
+}

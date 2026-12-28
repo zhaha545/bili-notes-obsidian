@@ -1,0 +1,15 @@
+.venv/
+.venv-mlx/
+.cache/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+!.env.example
+config.json
+*.log
+*.tgz
+课程知识地图/
+docs/存储占用说明.md

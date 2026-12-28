@@ -1,0 +1,18 @@
+- insert:
+    - id: dsh-video-coursemap
+      name: 'dsh-video-coursemap'
+      config:
+        enabled: true
+        pollIntervalMs: 10000
+        stablePolls: 2
+        outputDir: null
+        sessionCwd: null
+        autoCreateSession: true
+        provider: null
+        model: null
+        maxTokens: 4096
+        fetchContent: true
+        maxTranscriptChars: 120000
+        maxDanmaku: 180
+        maxComments: 20
+        maxRetry: 3

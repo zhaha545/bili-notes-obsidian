@@ -1,0 +1,204 @@
+<p align="center">
+  <img src="assets/app-icon.png" width="112" alt="B站笔记图标">
+</p>
+
+# B站笔记
+
+把 B 站视频链接变成一份可复习、可落地的 Obsidian 学习笔记。
+
+**你只需要粘贴链接。** 应用在本机获取音频并用 Whisper 转成带时间戳的逐字稿，再调用 DeepSeek 生成结构化 Markdown 笔记，最后直接写入你的 Obsidian 库。
+
+> 不需要保持浏览器前台，不需要播放视频，也不需要手动复制字幕。
+
+## 功能
+
+- 粘贴 B 站视频链接、整段分享文字或 `b23.tv` 短链
+- 本地 `yt-dlp` 获取公开视频音频
+- 本地 `mlx-whisper`（large-v3-turbo）生成中文逐字稿
+- 默认调用 DeepSeek 生成知识笔记
+- 自动保存逐字稿、学习笔记与可点击双链
+- 自动维护 `学习笔记目录.md`
+- 桌面应用提供实时进度、错误日志、最近记录与一键打开 Obsidian
+- 本地 Qwen 模型仍可选，但默认不再使用
+
+## 笔记格式（`format_version: 3`）
+
+每篇笔记固定包含五部分：
+
+1. **一句话总结**：一句话说清视频讲了什么
+2. **内容总结**：3–5 句话概括主题、核心观点与整体逻辑
+3. **知识点拆解**：按视频讲述顺序编号，包含核心内容、解释或案例、关键原话（如有）
+4. **联系实际：启发与行动指南**：明确标注为延伸发挥，含生活启发、今天/本周行动清单和避坑提醒
+5. **复习卡片**：不超过 5 条短句
+
+生成器会校验章节、知识点数量、内容总结句数、行动清单完成标准和空泛表述；DeepSeek 输出不合格时会先返修对应章节，仍不合格则报错，不会退回成本地 Qwen 或写入低质量回退稿。
+
+## 工作流程
+
+```text
+B站链接 / 分享文字
+        ↓
+   yt-dlp 获取音频（本机）
+        ↓
+ mlx-whisper 转写逐字稿（本机）
+        ↓
+ DeepSeek 生成五段式 Markdown 笔记（云端）
+        ↓
+ 写入 Obsidian 库 + 更新学习目录
+```
+
+## 环境要求
+
+- Apple Silicon macOS（MLX 依赖 arm64）
+- Python 3.9+（已验证 3.9；推荐使用更新的 Python）
+- `ffmpeg`
+- Node.js（仅桌面启动器需要）
+- Obsidian（笔记库）
+- DeepSeek API Key，或可兼容 Anthropic Messages 的模型服务
+
+## 安装
+
+```bash
+git clone <your-repo-url> bili-notes-obsidian
+cd bili-notes-obsidian
+bash scripts/bootstrap_macos.sh
+```
+
+`bootstrap_macos.sh` 会：
+
+- 创建 `.venv-mlx/`
+- 安装 `requirements.txt` 中的依赖
+- 下载 Whisper `large-v3-turbo` 模型（约 1.5 GB）
+- 在桌面生成 `B站笔记.app`
+
+如果缺少 `ffmpeg` 或 Node.js，脚本会提示先安装：
+
+```bash
+brew install ffmpeg node
+```
+
+## 配置 DeepSeek
+
+### 方式 A：配置文件（桌面应用推荐）
+
+```bash
+mkdir -p "$HOME/Library/Application Support/BStationNotes"
+cp config.example.json "$HOME/Library/Application Support/BStationNotes/config.json"
+```
+
+编辑该文件：
+
+```json
+{
+  "deepseek_api_key": "你的 API Key",
+  "deepseek_base_url": "https://api.deepseek.com/anthropic",
+  "deepseek_model": "deepseek-chat"
+}
+```
+
+`deepseek_base_url` 需指向兼容 Anthropic Messages 的接口；应用会自动拼接 `/v1/messages`（如果地址已经以 `/messages` 或 `/v1` 结尾也会自动处理）。
+
+### 方式 B：环境变量
+
+```bash
+export DEEPSEEK_API_KEY="你的 API Key"
+export BILI_DEEPSEEK_BASE_URL="https://api.deepseek.com/anthropic"
+export BILI_DEEPSEEK_MODEL="deepseek-chat"
+```
+
+### 方式 C：已有 DSH 凭据
+
+如果本机已经安装并配置 DeepSeek Harness（DSH），生成器会自动读取 `~/.dsh/.credentials.yaml` 中的 `CC_SWITCH_DSH_DEEPSEEK`，无需重复填写。此方式仅适用于已配置 DSH 的本机。
+
+> 密钥只在本机内存中使用，不会写入笔记、前端、日志或 Git。不要提交 `.env` 或真实 `config.json`。
+
+## 运行
+
+### 桌面应用
+
+双击桌面 `B站笔记.app`，或：
+
+```bash
+open "$HOME/Desktop/B站笔记.app"
+```
+
+页面默认地址：`http://127.0.0.1:47833/`。
+
+### 命令行
+
+```bash
+# 启动本机 Web 服务
+.venv-mlx/bin/python app/obsidian_server.py
+
+# 只转写一篇课程
+.venv-mlx/bin/python scripts/bili_to_transcript.py "https://www.bilibili.com/video/BV…/?p=1"
+
+# 只生成笔记（默认 DeepSeek）
+.venv-mlx/bin/python scripts/course_note_generator.py \
+  --cache-json .cache/bili-transcripts/<BV>-P1/transcript.json
+
+# 可选：显式使用本地 Qwen
+.venv-mlx/bin/python scripts/course_note_generator.py \
+  --cache-json .cache/bili-transcripts/<BV>-P1/transcript.json --engine local
+```
+
+## Obsidian 输出
+
+默认读取本机 Obsidian 当前打开的库；也可以设置 `OBSIDIAN_VAULT_PATH` 或用 `--vault` 指定。
+
+```text
+<Obsidian 库>/
+└── 哔哩哔哩/
+    ├── 学习笔记目录.md
+    ├── _逐字稿/
+    │   └── <标题> - <UP主>（第1讲） - 逐字稿.md
+    └── <学科>/
+        └── <标题> - <UP主>（第1讲） - 学习笔记.md
+```
+
+文件名保留可读标题；BV 号、来源、作者、时长、逐字稿双链保存在 YAML frontmatter 中。
+
+## 数据与隐私
+
+- 音频获取和语音转写在本机执行。
+- 生成笔记时，**逐字稿文本会发送给用户配置的 DeepSeek 提供方**。
+- 本机服务只监听 `127.0.0.1:47833`，不暴露到局域网或公网。
+- 转写结束会自动删除临时音频；长期只保留逐字稿缓存 JSON。
+- 公开视频无需登录；会员/付费视频可手动使用临时浏览器 Cookie，不持久化、不提交。
+- 本项目不绕过 B 站访问控制，不提供盗版内容；请仅处理你有权访问并用于个人学习的内容。
+
+## 测试
+
+```bash
+node --test tests/*.test.js
+```
+
+测试覆盖：B 站 URL 解析、逐字稿分段与合并、Obsidian 命名/迁移/目录、五段式笔记校验、DeepSeek/本地生成器结构、设置持久化、服务端 API 等。
+
+## 目录结构
+
+```text
+app/
+  obsidian_server.py       # 本机 HTTP 服务
+  obsidian_public/         # 链接输入前端
+scripts/
+  bili_to_transcript.py    # 音频 → 本地 Whisper → 逐字稿
+  course_note_generator.py # 逐字稿 → DeepSeek/本地模型 → 笔记
+  obsidian_naming.py       # Obsidian 命名与双链
+  note_index.py            # 学习笔记目录
+  bootstrap_macos.sh       # 一键安装
+docs/
+  bili-to-obsidian.md      # 详细工作流
+```
+
+## 已知限制
+
+- 默认仅支持 Apple Silicon macOS；Windows/Intel 需要替换转写后端。
+- 只处理音频，不识别画面中的幻灯片。
+- 只处理单个分 P；多 P 课程请分别发送链接。
+- 自动转写可能存在同音词/人名/数字误识别，笔记属于初稿，应结合逐字稿与原视频核对。
+- B 站接口与 `yt-dlp` 可能随平台变化；登录/会员/地区限制可能需要临时 Cookie。
+
+## 许可证
+
+MIT。第三方组件与模型见 [CREDITS.md](CREDITS.md)。

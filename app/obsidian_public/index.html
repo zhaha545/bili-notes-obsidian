@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>B站笔记 · 链接转 Obsidian</title>
+  <link rel="icon" href="/icon.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="/icon.png" alt="">
+        </div>
+        <div>
+          <h1>B站笔记</h1>
+          <p>发我一个链接，转成逐字稿，再沉淀为 Obsidian 知识笔记</p>
+        </div>
+      </div>
+      <div class="top-right">
+        <span id="connection" class="connection"><i></i><span>连接中</span></span>
+        <span class="vault-pill" id="vaultPill" title="">Obsidian 本地库</span>
+      </div>
+    </header>
+
+    <section class="hero-card reveal">
+      <div class="hero-copy">
+        <span class="eyebrow">BILIBILI → TRANSCRIPT → OBSIDIAN</span>
+        <h2>把 B 站链接发给我</h2>
+        <p>不用打开视频，不用保持播放。下载音频、本地转写、整理笔记、写入 Obsidian，一条链接自动走完。</p>
+        <div class="local-row">
+          <span><i class="dot"></i>Whisper 本地转写</span>
+          <span><i class="dot"></i>DeepSeek 整理知识笔记</span>
+          <span><i class="dot"></i>直接保存到你的库</span>
+        </div>
+      </div>
+      <form id="linkForm" class="composer" autocomplete="off">
+        <div class="input-box">
+          <textarea id="linkInput" rows="3" spellcheck="false" placeholder="粘贴 B 站视频链接，或整段分享文字…" aria-label="B 站链接"></textarea>
+          <button type="button" id="clearButton" class="clear-button" aria-label="清空输入" title="清空">×</button>
+        </div>
+        <div class="composer-foot">
+          <div class="input-hints">
+            <span>bilibili.com/video/BV…</span>
+            <span>b23.tv 短链</span>
+          </div>
+          <button type="submit" id="submitButton" class="primary-button">
+            <span>生成 Obsidian 笔记</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="job-card reveal delay-1" id="jobCard">
+      <div class="card-head">
+        <div>
+          <span class="eyebrow">CURRENT JOB</span>
+          <h2 id="jobTitle">等待你发送一个链接</h2>
+        </div>
+        <span id="statusPill" class="status-pill idle"><i></i><span>待机</span></span>
+      </div>
+
+      <div id="jobEmpty" class="empty-state">
+        <div class="empty-orbit" aria-hidden="true">
+          <span></span><i class="n1"></i><i class="n2"></i><i class="n3"></i>
+        </div>
+        <div>
+          <strong>第一份笔记，从一条链接开始</strong>
+          <p>完成后这里会出现逐字稿、知识笔记和打开 Obsidian 的按钮。</p>
+        </div>
+      </div>
+
+      <div id="jobBody" hidden>
+        <p id="jobUrl" class="job-url"></p>
+        <div class="job-title-row" id="jobMetaRow" hidden>
+          <span id="jobSubject" class="meta-badge subject"></span>
+          <span id="jobAuthor" class="meta-badge"></span>
+          <span id="jobDuration" class="meta-badge"></span>
+        </div>
+        <div class="progress-track" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
+        <div class="steps" id="steps">
+          <div class="step" data-step="0"><span class="step-dot">1</span><div><strong>获取音频</strong><small>下载公开视频音轨</small></div></div>
+          <div class="step" data-step="1"><span class="step-dot">2</span><div><strong>本地转写</strong><small>生成时间戳逐字稿</small></div></div>
+          <div class="step" data-step="2"><span class="step-dot">3</span><div><strong>整理笔记</strong><small>生成启发导读</small></div></div>
+          <div class="step" data-step="3"><span class="step-dot">4</span><div><strong>写入 Obsidian</strong><small>保存 Markdown 与双链</small></div></div>
+        </div>
+        <div class="stage-row">
+          <p id="stageLabel" class="stage-label">准备中</p>
+          <span id="stagePercent" class="stage-percent">0%</span>
+        </div>
+        <div id="queuedNote" class="queued-note" hidden></div>
+        <div id="errorBox" class="error-box" hidden></div>
+        <details id="logDetails" class="log-details" hidden>
+          <summary>处理日志</summary>
+          <pre id="jobLogs"></pre>
+        </details>
+        <div id="resultBox" class="result-box" hidden>
+          <div class="result-head">
+            <div class="result-check">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div>
+              <strong>已经保存到 Obsidian</strong>
+              <p id="resultSubtitle">逐字稿与知识笔记都已生成</p>
+            </div>
+          </div>
+          <div class="result-paths">
+            <div class="path-row">
+              <div><span>知识笔记</span><code id="notePath"></code></div>
+              <div class="path-actions">
+                <button type="button" class="mini-button primary" data-action="open" data-mode="obsidian" data-target="note">在 Obsidian 打开</button>
+                <button type="button" class="mini-button" data-action="open" data-mode="reveal" data-target="note">Finder</button>
+              </div>
+            </div>
+            <div class="path-row secondary">
+              <div><span>逐字稿</span><code id="transcriptPath"></code></div>
+              <div class="path-actions">
+                <button type="button" class="mini-button" data-action="open" data-mode="obsidian" data-target="transcript">打开逐字稿</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="recent-card reveal delay-2">
+      <div class="card-head">
+        <div>
+          <span class="eyebrow">RECENT</span>
+          <h2>最近笔记</h2>
+        </div>
+        <span id="historyCount" class="count-pill">0</span>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+    <footer class="footer">
+      <span>服务只监听 127.0.0.1 · 音频与逐字稿在本地处理；生成笔记时逐字稿会发送给已配置的 DeepSeek 模型</span>
+      <span id="vaultPath"></span>
+    </footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
