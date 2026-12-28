@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/app-icon.png" width="112" alt="B站笔记图标">
+  <img src="assets/app-icon.png" width="112" alt="链记图标">
 </p>
 
-# B站笔记
+# 链记
 
 把 B 站视频链接变成一份可复习、可落地的 Obsidian 学习笔记。
 
@@ -69,7 +69,7 @@ bash scripts/bootstrap_macos.sh
 - 创建 `.venv-mlx/`
 - 安装 `requirements.txt` 中的依赖
 - 下载 Whisper `large-v3-turbo` 模型（约 1.5 GB）
-- 在桌面生成 `B站笔记.app`
+- 在桌面生成 `链记.app`
 
 如果缺少 `ffmpeg` 或 Node.js，脚本会提示先安装：
 
@@ -116,10 +116,10 @@ export BILI_DEEPSEEK_MODEL="deepseek-chat"
 
 ### 桌面应用
 
-双击桌面 `B站笔记.app`，或：
+双击桌面 `链记.app`，或：
 
 ```bash
-open "$HOME/Desktop/B站笔记.app"
+open "$HOME/Desktop/链记.app"
 ```
 
 页面默认地址：`http://127.0.0.1:47833/`。

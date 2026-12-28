@@ -20,4 +20,4 @@ const child = spawn('/usr/bin/arch', ['-arm64', python, server], {
 })
 child.unref()
 closeSync(fd)
-console.log(`[B站笔记] launcher node=${process.arch} started arm64 python pid=${child.pid}`)
+console.log(`[链记] launcher node=${process.arch} started arm64 python pid=${child.pid}`)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build ~/Desktop/B站笔记.app, a tiny standalone launcher for the local link-to-Obsidian app."""
+"""Build ~/Desktop/链记.app, a tiny standalone launcher for the local link-to-Obsidian app."""
 from __future__ import annotations
 
 import plistlib
@@ -13,7 +13,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 DESKTOP = Path.home() / "Desktop"
-TARGET = DESKTOP / "B站笔记.app"
+TARGET = DESKTOP / "链记.app"
 MARKER = ".bili-notes-generated"
 PYTHON = ROOT / ".venv-mlx" / "bin" / "python"
 NODE = "/usr/local/bin/node" if Path("/usr/local/bin/node").exists() else (_shutil.which("node") or "/usr/local/bin/node")
@@ -89,8 +89,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="bili-notes-icon-") as tmp:
         write_icon(resources, Path(tmp))
     info = {
-        "CFBundleName": "B站笔记",
-        "CFBundleDisplayName": "B站笔记",
+        "CFBundleName": "链记",
+        "CFBundleDisplayName": "链记",
         "CFBundleIdentifier": "local.bili-notes.obsidian",
         "CFBundleVersion": "1.0",
         "CFBundleShortVersionString": "1.0",

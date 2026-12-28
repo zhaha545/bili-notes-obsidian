@@ -69,7 +69,7 @@ STAGE_LABELS = {
 
 
 def log(message: str) -> None:
-    print(f"[B站笔记] {message}", file=sys.stderr, flush=True)
+    print(f"[链记] {message}", file=sys.stderr, flush=True)
 
 
 def load_history() -> list:
@@ -128,7 +128,11 @@ def update_job(job: dict, **patch) -> None:
         if "stage" in patch and "stage_label" not in patch:
             patch["stage_label"] = STAGE_LABELS.get(patch["stage"], patch["stage"])
         if "stage" in patch and "progress" not in patch:
-            patch["progress"] = STAGE_PROGRESS.get(patch["stage"], job.get("progress", 0))
+            patch["progress"] = (
+                job.get("progress", 0)
+                if patch["stage"] == "error"
+                else STAGE_PROGRESS.get(patch["stage"], job.get("progress", 0))
+            )
         job.update(patch)
 
 
@@ -170,6 +174,7 @@ def run_script(cmd: list, job: dict, stage_detector, timeout=None) -> str:
     )
     with LOCK:
         ACTIVE_PROCESS = proc
+    stderr_tail = []
 
     def read_stderr():
         if not proc.stderr:
@@ -178,6 +183,9 @@ def run_script(cmd: list, job: dict, stage_detector, timeout=None) -> str:
             line = raw.strip()
             if not line:
                 continue
+            stderr_tail.append(line)
+            if len(stderr_tail) > 80:
+                del stderr_tail[:-80]
             if line.startswith("{") and '"error"' in line:
                 add_job_log(job, line[-240:])
                 continue
@@ -194,7 +202,17 @@ def run_script(cmd: list, job: dict, stage_detector, timeout=None) -> str:
     with LOCK:
         ACTIVE_PROCESS = None
     if proc.returncode != 0:
-        raise RuntimeError(f"处理进程退出码 {proc.returncode}")
+        detail = ""
+        for line in reversed(stderr_tail):
+            if "RuntimeError:" in line or "Error:" in line or '"error"' in line:
+                detail = re.sub(r"^.*?RuntimeError:\s*", "", line)
+                break
+        if not detail and stderr_tail:
+            detail = stderr_tail[-1]
+        detail = detail.strip()[:400]
+        raise RuntimeError(
+            f"{detail}（退出码 {proc.returncode}）" if detail else f"处理进程退出码 {proc.returncode}"
+        )
     return stdout
 
 
@@ -356,7 +374,7 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             return {
                 "ok": True,
-                "app": {"id": APP_ID, "name": "B站笔记", "version": VERSION, "port": PORT},
+                "app": {"id": APP_ID, "name": "链记", "version": VERSION, "port": PORT},
                 "vault": str(VAULT),
                 "vaultName": VAULT.name,
                 "transcriptFolder": TRANSCRIPT_FOLDER,

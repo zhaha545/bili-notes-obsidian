@@ -60,7 +60,7 @@ def render_note_index(entries: list[dict]) -> str:
         "# 学习笔记目录",
         "",
         f"> [!abstract] 共 **{len(entries)} 篇**学习笔记 · **{len(groups)} 个**学科",
-        f"> 最近更新：{today}。本目录由 B站笔记自动维护：每完成或更新一篇学习笔记，都会把链接加入对应学科。",
+        f"> 最近更新：{today}。本目录由 链记 自动维护：每完成或更新一篇学习笔记，都会把链接加入对应学科。",
         "",
     ]
     if not entries:

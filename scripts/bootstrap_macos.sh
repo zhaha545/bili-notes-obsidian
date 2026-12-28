@@ -34,4 +34,4 @@ snapshot_download(repo_id="mlx-community/whisper-large-v3-turbo", cache_dir=".ca
 PY
 
 .venv-mlx/bin/python scripts/build_bili_notes_app.py
-echo "安装完成。桌面已生成 B站笔记.app，双击即可启动。"
+echo "安装完成。桌面已生成 链记.app，双击即可启动。"

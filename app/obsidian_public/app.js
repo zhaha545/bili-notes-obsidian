@@ -64,9 +64,9 @@ function stepStatus(job, index) {
   if (job.status === 'done') return 'done'
   if (job.status === 'error') {
     const progress = Number(job.progress) || 0
-    const doneThresholds = [20, 65, 70, 95]
+    const doneThresholds = [20, 65, 96, 100]
     if (progress >= doneThresholds[index]) return 'done'
-    const errorStep = progress < 20 ? 0 : progress < 65 ? 1 : progress < 70 ? 2 : 3
+    const errorStep = progress < 20 ? 0 : progress < 65 ? 1 : progress < 96 ? 2 : 3
     return index === errorStep ? 'error' : index < errorStep ? 'done' : ''
   }
   let active = 0

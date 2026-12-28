@@ -52,6 +52,7 @@ SUBJECT_RULES = [
     (re.compile(r"物理", re.I), "物理"),
     (re.compile(r"化学", re.I), "化学"),
     (re.compile(r"历史|战役|红军|军区|将领|史料", re.I), "历史"),
+    (re.compile(r"五官|颜值|护肤|美容|变美|脸型|形象管理", re.I), "形象管理"),
     (re.compile(r"心理", re.I), "心理学"),
     (re.compile(r"经济|金融", re.I), "经济学"),
     (re.compile(r"设计|摄影|剪辑", re.I), "设计创作"),
@@ -165,13 +166,23 @@ def resolve_deepseek_key() -> str:
     raise RuntimeError("未找到 DeepSeek API 凭据；请配置 DSH 的 CC_SWITCH_DSH_DEEPSEEK 或 BILI_DEEPSEEK_API_KEY")
 
 
-def deepseek_generate(base_url: str, model: str, system: str, user: str, max_tokens: int = 2400) -> str:
+def deepseek_generate(
+    base_url: str,
+    model: str,
+    system: str,
+    user: str,
+    max_tokens: int = 2400,
+    _budget_override: int = 0,
+    _allow_retry: bool = True,
+) -> str:
     import requests
 
     # deepseek-v4.1-flash returns reasoning tokens before the final answer.
     # Give the call enough budget for both while keeping the final text bounded.
-    budget = max(6000, int(max_tokens) * 3)
-    budget = min(budget, 24000)
+    # Reasoning models can spend thousands of tokens on hidden reasoning before
+    # the final Markdown. Keep enough headroom for both.
+    budget = _budget_override or max(24000, int(max_tokens) * 4)
+    budget = min(budget, 60000)
     key = resolve_deepseek_key()
     base = base_url.rstrip("/")
     if base.endswith("/messages"):
@@ -207,6 +218,22 @@ def deepseek_generate(base_url: str, model: str, system: str, user: str, max_tok
         data = response.json()
     except Exception as exc:
         raise RuntimeError("DeepSeek API 返回的不是 JSON") from exc
+    raw_debug = os.environ.get("BILI_DEEPSEEK_DEBUG_RAW", "").strip()
+    if raw_debug:
+        try:
+            Path(raw_debug).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+    stop_reason = data.get("stop_reason")
+    if stop_reason in ("max_tokens", "length"):
+        if _allow_retry and budget < 60000:
+            next_budget = min(60000, budget * 2)
+            log(f"DeepSeek 输出被 max_tokens={budget} 截断，自动扩大到 {next_budget} 重试...")
+            return deepseek_generate(
+                base_url, model, system, user,
+                max_tokens=max_tokens, _budget_override=next_budget, _allow_retry=False,
+            )
+        raise RuntimeError(f"DeepSeek 输出被 max_tokens={budget} 截断，未生成最终正文")
     content = data.get("content")
     parts = []
     if isinstance(content, str):
@@ -217,9 +244,9 @@ def deepseek_generate(base_url: str, model: str, system: str, user: str, max_tok
                 if isinstance(block, str):
                     parts.append(block)
                 continue
-            if block.get("type") in ("thinking", "reasoning"):
+            if block.get("type") in ("thinking", "reasoning") or block.get("thinking"):
                 continue
-            if isinstance(block.get("text"), str):
+            if block.get("type") in (None, "text") and isinstance(block.get("text"), str):
                 parts.append(block["text"])
     if not parts:
         choices = data.get("choices") or []
@@ -229,7 +256,7 @@ def deepseek_generate(base_url: str, model: str, system: str, user: str, max_tok
                 parts.append(message["content"])
     text = "".join(parts).strip()
     if not text:
-        raise RuntimeError("DeepSeek 没有返回正文（可能被 max_tokens 截断）")
+        raise RuntimeError("DeepSeek 没有返回正文")
     log(f"DeepSeek 返回 {len(text)} 字，用时 {elapsed:.1f} 秒")
     return text
 
@@ -801,6 +828,7 @@ def render_note_markdown(meta: dict, body: str, subject: str, model_status: str,
         f"> **学科**：{subject} ｜ **UP主**：{author} ｜ **时长**：{duration}",
         f"> **原视频**：[在 B 站打开]({source}) ｜ **逐字稿**：[[{transcript}|自动转写稿]]",
         f"> 本笔记由{model_label}严格依据自动逐字稿整理；逐字稿可能存在同音误识别，关键内容请对照原视频。",
+        "> 视频中的健康、医疗、美容、财务或法律等说法仅为学习记录，不构成专业建议。",
         "",
         body.strip(),
         "",
