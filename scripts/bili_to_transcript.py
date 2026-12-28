@@ -31,12 +31,31 @@ from obsidian_naming import (  # noqa: E402
 
 DEFAULT_MODEL = "mlx-community/whisper-large-v3-turbo"
 DEFAULT_FOLDER = TRANSCRIPT_FOLDER
-DEFAULT_CACHE = ROOT / ".cache" / "bili-transcripts"
-DEFAULT_MODEL_CACHE = ROOT / ".cache" / "hf"
+CACHE_ROOT = Path(os.environ.get("BILI_NOTES_HOME", str(ROOT / ".cache"))).expanduser().resolve()
+DEFAULT_CACHE = CACHE_ROOT / "bili-transcripts"
+DEFAULT_MODEL_CACHE = CACHE_ROOT / "hf"
 
 
 def log(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
+
+
+def ensure_bundled_ffmpeg() -> None:
+    """Allow the packaged app to use imageio-ffmpeg's static binary."""
+    bundled = os.environ.get("BILI_FFMPEG_BINARY", "").strip()
+    if bundled and Path(bundled).exists():
+        os.environ["PATH"] = str(Path(bundled).parent) + os.pathsep + os.environ.get("PATH", "")
+        return
+    if shutil.which("ffmpeg"):
+        return
+    try:
+        import imageio_ffmpeg
+
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        folder = str(Path(ffmpeg).parent)
+        os.environ["PATH"] = folder + os.pathsep + os.environ.get("PATH", "")
+    except Exception:
+        pass
 
 
 def detect_vault() -> Path:
@@ -383,6 +402,7 @@ def main() -> int:
         migrate_legacy_transcript(vault, naming_meta, transcript_path)
 
         log("正在本地转写音频（MLX Whisper）...")
+        ensure_bundled_ffmpeg()
         import mlx_whisper
 
         result = mlx_whisper.transcribe(

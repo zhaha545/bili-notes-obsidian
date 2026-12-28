@@ -11,6 +11,9 @@
 - [PyYAML](https://github.com/yaml/pyyaml) — MIT
 - [Pillow](https://github.com/python-pillow/Pillow) — HPND
 - [FFmpeg](https://ffmpeg.org/) — 依系统安装方式可能为 LGPL/GPL
+- [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) — 提供安装包内的静态 FFmpeg 二进制
+- [Node.js](https://nodejs.org/) — MIT，安装包内包含 arm64 运行时用于启动器
+- Python 3.9 Framework（Apple Command Line Tools）— PSF License，安装包内包含运行时与标准库
 
 模型与在线服务：
 

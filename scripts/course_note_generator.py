@@ -33,7 +33,7 @@ from obsidian_naming import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL_CACHE = ROOT / ".cache" / "hf"
+MODEL_CACHE = (Path(os.environ.get("BILI_NOTES_HOME", str(ROOT / ".cache"))).expanduser().resolve() / "hf")
 DEFAULT_MODEL = "mlx-community/Qwen2.5-7B-Instruct-4bit"
 DEFAULT_ENGINE = os.environ.get("BILI_NOTE_ENGINE", "deepseek")
 DEFAULT_DEEPSEEK_MODEL = os.environ.get("BILI_DEEPSEEK_MODEL", "deepseek-v4.1-flash")
@@ -124,8 +124,9 @@ def load_user_config() -> dict:
     """Optional config for standalone users (never commit the real file)."""
     merged = {}
     for path in (
-        Path.home() / ".config" / "bili-notes" / "config.json",
         Path.home() / "Library" / "Application Support" / "BStationNotes" / "config.json",
+        Path.home() / ".config" / "bili-notes" / "config.json",
+        Path.home() / "Library" / "Application Support" / "Lianji" / "config.json",
     ):
         if not path.exists():
             continue

@@ -42,12 +42,31 @@ B站链接 / 分享文字
         ↓
  mlx-whisper 转写逐字稿（本机）
         ↓
- DeepSeek 生成五段式 Markdown 笔记（云端）
-        ↓
- 写入 Obsidian 库 + 更新学习目录
+  DeepSeek 生成五段式 Markdown 笔记（云端）
+         ↓
+  写入 Obsidian 库 + 更新学习目录
 ```
 
-## 环境要求
+## 界面预览
+
+![链记主界面](assets/screenshots/app-top.png)
+
+![任务进度与最近笔记](assets/screenshots/app-full.png)
+
+## 直接下载安装包（推荐给普通用户）
+
+1. 打开本仓库的 [Releases](https://github.com/zhaha545/bili-notes-obsidian/releases) 页面，下载 `链记-1.0.0.dmg`。
+2. 双击 DMG，把 `链记.app` 拖到「应用程序」。
+3. 首次打开时如提示“无法验证开发者”，按住 Control 点击图标 → 选择「打开」→ 再点「打开」。本项目未购买 Apple Developer 签名，因此需要这一步。
+4. 双击 DMG 中的 `配置 DeepSeek.command`，在文本编辑里填入你的 `deepseek_api_key` 并保存。
+   - 如果系统拦截该脚本，右键 → 打开；或手动复制 `config.example.json` 到：
+     `~/Library/Application Support/Lianji/config.json`
+5. 双击 `链记.app`，粘贴 B 站视频链接，点击「生成 Obsidian 笔记」。
+6. 首次转写会自动下载约 1.5 GB 的 Whisper 模型到 `~/Library/Application Support/Lianji/hf`，保持网络畅通即可；之后无需重复下载。
+
+安装包已内置 Python、Node.js、ffmpeg 和程序代码，**不需要自己安装 Homebrew 或配置 Python 环境**。只需要 Apple Silicon macOS 与 Obsidian，并自备 DeepSeek API Key。
+
+## 环境要求（仅源码安装需要）
 
 - Apple Silicon macOS（MLX 依赖 arm64）
 - Python 3.9+（已验证 3.9；推荐使用更新的 Python）
@@ -79,7 +98,15 @@ brew install ffmpeg node
 
 ## 配置 DeepSeek
 
-### 方式 A：配置文件（桌面应用推荐）
+### 方式 A：安装包用户（推荐）
+
+双击 DMG 中的 `配置 DeepSeek.command`，填入 API Key 后保存。配置文件实际位于：
+
+```bash
+~/Library/Application Support/Lianji/config.json
+```
+
+### 方式 B：源码运行时配置文件
 
 ```bash
 mkdir -p "$HOME/Library/Application Support/BStationNotes"

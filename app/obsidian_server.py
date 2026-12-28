@@ -32,7 +32,8 @@ PORT = int(os.environ.get("BILI_NOTES_PORT", "47833"))
 VAULT = Path(os.environ.get("BILI_NOTES_VAULT") or detect_vault()).expanduser().resolve()
 TRANSCRIPT_SCRIPT = SCRIPTS_DIR / "bili_to_transcript.py"
 NOTE_SCRIPT = SCRIPTS_DIR / "course_note_generator.py"
-STATE_DIR = Path(os.environ.get("BILI_NOTES_STATE_DIR", str(APP_ROOT / ".cache" / "bili-obsidian-app"))).expanduser()
+CACHE_HOME = Path(os.environ.get("BILI_NOTES_HOME", str(APP_ROOT / ".cache"))).expanduser().resolve()
+STATE_DIR = Path(os.environ.get("BILI_NOTES_STATE_DIR", str(CACHE_HOME / "bili-obsidian-app"))).expanduser()
 HISTORY_FILE = STATE_DIR / "history.json"
 VERSION = json.loads((APP_ROOT / "package.json").read_text(encoding="utf-8")).get("version", "2.1")
 NOTE_ENGINE = os.environ.get("BILI_NOTE_ENGINE", "deepseek")

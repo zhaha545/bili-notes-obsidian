@@ -5,11 +5,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const python = join(root, '.venv-mlx', 'bin', 'python')
+const python = process.env.LIANJI_PYTHON || join(root, '.venv-mlx', 'bin', 'python')
 const server = join(root, 'app', 'obsidian_server.py')
 const logDir = join(homedir(), 'Library', 'Logs')
 mkdirSync(logDir, { recursive: true })
-const fd = openSync(join(logDir, 'BStationNotes.log'), 'a')
+const fd = openSync(process.env.LIANJI_LOG || join(logDir, 'BStationNotes.log'), 'a')
 // The installer launcher is a shell app, so explicitly select Apple Silicon
 // for MLX instead of letting a universal interpreter fall back to x86_64.
 const child = spawn('/usr/bin/arch', ['-arm64', python, server], {

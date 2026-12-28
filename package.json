@@ -33,7 +33,8 @@
     "CHANGELOG.md",
     "requirements.txt",
     "config.example.json",
-    ".env.example"
+    ".env.example",
+    "release-requirements.txt"
   ],
   "scripts": {
     "app:notes": ".venv-mlx/bin/python app/obsidian_server.py",

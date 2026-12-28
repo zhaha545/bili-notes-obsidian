@@ -1,0 +1,62 @@
+# 链记 1.0.0 · macOS 安装包
+
+把 B 站视频链接变成可复习、可落地的 Obsidian 学习笔记。
+
+**你只需要粘贴链接。** 音频下载和 Whisper 转写在本地完成，DeepSeek 根据逐字稿写成五段式 Markdown 笔记并直接保存进 Obsidian。
+
+![链记主界面](https://raw.githubusercontent.com/zhaha545/bili-notes-obsidian/main/assets/screenshots/app-top.png)
+
+![任务进度与最近笔记](https://raw.githubusercontent.com/zhaha545/bili-notes-obsidian/main/assets/screenshots/app-full.png)
+
+## 3 分钟上手
+
+1. 下载本页附件 **`链记-1.0.0.dmg`**。
+2. 双击 DMG，把 `链记.app` 拖到「应用程序」。
+3. 首次打开如提示“无法验证开发者”：按住 Control 点击 `链记.app` → 「打开」→「打开」。
+4. 配置 DeepSeek API Key：双击 DMG 中的 **`配置 DeepSeek.command`**，在文本编辑里填写 `deepseek_api_key` 并保存。
+   - 如果系统拦截该脚本，右键 → 打开；或手动把 `config.example.json` 复制到 `~/Library/Application Support/Lianji/config.json` 后编辑。
+5. 双击 `链记.app`，粘贴 B 站视频链接或 `b23.tv` 分享文字，点击 **「生成 Obsidian 笔记」**。
+6. 首次转写会自动下载约 **1.5 GB** Whisper 模型到 `~/Library/Application Support/Lianji/hf`，请保持网络畅通；以后无需重复下载。
+
+## 安装包包含什么
+
+- `链记.app`
+- Python 3.9 运行时
+- yt-dlp、mlx-whisper、requests 等精简依赖
+- Node.js arm64 启动器
+- 静态 FFmpeg
+- `配置 DeepSeek.command` 与 `config.example.json`
+- `安装说明.txt`
+
+**不需要自己安装 Homebrew、Python、Node.js 或 ffmpeg。**
+
+## 系统要求
+
+- Apple Silicon macOS（M1 / M2 / M3 / M4，macOS 12+）
+- Obsidian
+- DeepSeek API Key，或兼容 Anthropic Messages 的模型服务
+- 首次下载 Whisper 模型时需要网络；生成笔记时会把逐字稿文本发送给已配置的 DeepSeek 模型
+
+## 笔记格式
+
+每篇笔记固定包含：
+
+1. 一句话总结
+2. 内容总结
+3. 知识点拆解（按视频顺序，含解释/案例/关键原话）
+4. 联系实际：启发与行动指南（明确标注为延伸）
+5. 复习卡片
+
+逐字稿和笔记会自动写入 Obsidian 的 `哔哩哔哩/` 目录，并维护 `学习笔记目录.md`。
+
+## 隐私与已知限制
+
+- 音频获取、临时音频清理和 Whisper 转写都在本机完成；不会保存音频文件。
+- 生成笔记时，逐字稿会发送到你配置的 DeepSeek 模型。
+- 本地服务只监听 `127.0.0.1:47833`，不对外网开放。
+- 安装包未经 Apple Developer 签名和公证，首次打开需要 Control + 点击「打开」。
+- 目前仅支持 Apple Silicon macOS；Windows / Intel 请关注后续版本或按源码自行改造。
+- 仅处理单个分 P；多 P 课程请分别发送链接。
+- 自动转写可能有同音字/人名/数字误差，重要内容请对照逐字稿和原视频。
+
+源码与完整文档：<https://github.com/zhaha545/bili-notes-obsidian>
