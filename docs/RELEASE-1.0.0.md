@@ -12,7 +12,9 @@
 
 1. 下载本页附件 **`Lianji-1.0.0.dmg`**。
 2. 双击 DMG，把 `链记.app` 拖到「应用程序」。
-3. 首次打开如提示“无法验证开发者”：按住 Control 点击 `链记.app` → 「打开」→「打开」。
+3. 首次打开如提示“Apple 无法验证‘链记’”或弹窗只有「完成」：先点「完成」；**不要直接从 DMG 里双击打开**，先把 `链记.app` 拖到「应用程序」，再到「应用程序」里按住 Control 点击图标 →「打开」→「打开」。首次成功后，以后正常双击即可。
+   - 如果仍被拦：「系统设置 → 隐私与安全性」→ 找到“链记 已被阻止打开” →「仍要打开」。
+   - 终端兜底：`xattr -dr com.apple.quarantine "/Applications/链记.app"`。
 4. 配置 DeepSeek API Key：双击 DMG 中的 **`配置 DeepSeek.command`**，在文本编辑里填写 `deepseek_api_key` 并保存。
    - 如果系统拦截该脚本，右键 → 打开；或手动把 `config.example.json` 复制到 `~/Library/Application Support/Lianji/config.json` 后编辑。
 5. 双击 `链记.app`，粘贴 B 站视频链接或 `b23.tv` 分享文字，点击 **「生成 Obsidian 笔记」**。
