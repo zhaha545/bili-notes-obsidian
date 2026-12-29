@@ -71,66 +71,29 @@ print(json.dumps({'groups': groups, 'md': md}, ensure_ascii=False))
   assert.match(out.md, /\[\[示例课程 - 测试老师（第1讲） - 学习笔记\|打开学习笔记\]\]/)
 })
 
-test('structured note keeps the five requested sections and enforces the knowledge-point format', () => {
+test('note follows the personal voice style and enforces its summary and key-point markers', () => {
   const out = runPython(`
 import json, sys
 sys.path.insert(0, 'scripts')
 import course_note_generator as cg
-body = '''## 一、一句话总结
+body = '''**情绪是怎么变成胃痛的？**
 
-这篇视频用一个生活案例解释情绪压力如何一步步变成胃部不适。
+- 先讲现象：考试前、上台前容易胃痛。
+  > 作者点题：胃其实是一个情绪器官。
+- 机制有三条：
+  ① 交感神经兴奋，胃部血流减少
+  ② 蠕动紊乱
+  ③ 内脏敏感度升高
+  > 比喻：胃像一台被踩了刹车的发动机，油供不上、还抖。
 
-## 二、内容总结
+🔺 坑：别把所有胃痛都赖到饮食头上，持续不适要就医。
 
-视频先从考试前胃痛的现象讲起，再解释大脑和消化系统之间的联系。接着用三个生理变化说明压力如何影响胃。最后回到如何识别压力信号并照顾自己。
-
-## 三、知识点拆解
-
-### 1. 情绪压力会改变胃的功能
-
-- **核心内容**：紧张时交感神经兴奋，胃的血流和蠕动都会受到影响。
-- **视频中的解释或案例**：作者用上台汇报前胃痛举例。
-- **关键原话**：胃其实是一个情绪器官。
-
-### 2. 三重打击共同造成不适
-
-- **核心内容**：血流减少、蠕动紊乱和内脏敏感度升高共同作用。
-- **视频中的解释或案例**：作者用考试前夜胃胀说明这一过程。
-
-## 四、联系实际：启发与行动指南
-
-### 1. 生活启发
-
-1. 对应知识点 1：紧张时先识别身体信号。
-2. 对应知识点 2：不要把胃部不适只归因于饮食。
-3. 对应知识点 2：重要任务前预留休息时间。
-
-### 2. 行动清单
-
-**今天就能做**
-- **做什么：** 记录一次紧张时的身体反应。
-  - **怎么做：** 写下当时的场景、身体感受和压力程度。
-  - **完成标准：** 写满三项即完成。
-
-**本周可以做**
-- **做什么：** 记录压力事件和胃部感受。
-  - **怎么做：** 连续三天在睡前各写一条。
-  - **完成标准：** 完成一张三天的对照表。
-
-### 3. 避坑提醒
-
-1. 不要把所有胃痛都归因于情绪。
-2. 持续不适应及时就医。
-
-## 五、复习卡片
-
-- 情绪压力会通过自主神经影响胃。
-- 胃部不适是身体发出的信号。
+✅ 一句话总结：情绪压力通过自主神经影响胃，胃痛是身体在报警。
 '''
 text = '逐字稿内容。' * 700
 normalized = cg.normalize_note_body(body)
 issues = cg.note_body_issues(normalized, text)
-incomplete = cg.note_body_issues(cg.normalize_note_body(body.replace('### 2. 三重打击共同造成不适', '三重打击共同造成不适')), text)
+incomplete = cg.note_body_issues(cg.normalize_note_body(body.replace('🔺 坑：别把所有胃痛都赖到饮食头上，持续不适要就医。', '')), text)
 note_md = cg.render_note_markdown({
   'title': '示例课程', 'author': '测试老师', 'bvid': 'BV1xx411c7mD', 'page': 1,
   'source': 'https://www.bilibili.com/video/BV1xx411c7mD/?p=1', 'duration': 70,
@@ -143,17 +106,13 @@ print(json.dumps({
 }, ensure_ascii=False))
 `)
   assert.deepEqual(out.issues, [])
-  assert.equal((out.cleaned.match(/^## 五、复习卡片$/gm) || []).length, 1)
-  for (const heading of ['一、一句话总结', '二、内容总结', '三、知识点拆解', '四、联系实际：启发与行动指南', '五、复习卡片']) {
-    assert.match(out.cleaned, new RegExp('^## ' + heading + '$', 'm'))
-  }
-  assert.match(out.cleaned, /### 1\. 情绪压力会改变胃的功能/)
-  assert.match(out.cleaned, /\*\*核心内容\*\*/)
-  assert.match(out.cleaned, /\*\*今天就能做\*\*/)
-  assert.ok(out.incomplete_issues.some((item) => item.includes('知识点数量不足')))
+  assert.match(out.cleaned, /✅ 一句话总结/)
+  assert.match(out.cleaned, /🔺 坑：别把所有胃痛都赖到饮食头上/)
+  assert.match(out.cleaned, /① 交感神经兴奋/)
+  assert.ok(out.incomplete_issues.some((item) => item.includes('缺少 🔺')))
   assert.match(out.note_md, /\[\[示例课程\|自动转写稿\]\]/)
   assert.match(out.note_md, /transcript: "\[\[示例课程\]\]"/)
-  assert.match(out.note_md, /format_version: 3/)
+  assert.match(out.note_md, /format_version: 4/)
 })
 
 test('legacy generated filenames migrate and wikilinks follow the rename', () => {
