@@ -44,6 +44,8 @@ SUBJECT_RULES = [
     (re.compile(r"python", re.I), "Python编程"),
     (re.compile(r"javascript|typescript|react|vue|前端|html|css", re.I), "前端开发"),
     (re.compile(r"java(?!script)", re.I), "Java编程"),
+    # 强财经信号优先于技术类：讲公司市值、股价、营收、暴跌这种，哪怕提到 AI/深度学习，也归经济学
+    (re.compile(r"市值|股价|营收|净利|净利润|亏损|融资|估值|a股|港股|美股|牛市|熊市|暴跌|蒸发|市盈率", re.I), "经济学"),
     (re.compile(r"深度学习|神经网络|pytorch|tensorflow", re.I), "深度学习"),
     (re.compile(r"机器学习|scikit|sklearn", re.I), "机器学习"),
     (re.compile(r"人工智能|\bai\b|大模型|智能体|aigc|llm|gpt|元工具|chatgpt|claude|deepseek|openai", re.I), "人工智能"),
@@ -55,7 +57,7 @@ SUBJECT_RULES = [
     (re.compile(r"历史|战役|红军|军区|将领|史料", re.I), "历史"),
     (re.compile(r"五官|颜值|护肤|美容|变美|脸型|形象管理", re.I), "形象管理"),
     (re.compile(r"心理", re.I), "心理学"),
-    (re.compile(r"经济|金融", re.I), "经济学"),
+    (re.compile(r"经济|金融|股票|基金|证券", re.I), "经济学"),
     (re.compile(r"设计|摄影|剪辑", re.I), "设计创作"),
     (re.compile(r"线性代数|高等数学|微积分|概率论|数学", re.I), "数学"),
 ]
