@@ -71,12 +71,15 @@ print(json.dumps({'groups': groups, 'md': md}, ensure_ascii=False))
   assert.match(out.md, /\[\[示例课程 - 测试老师（第1讲） - 学习笔记\|打开学习笔记\]\]/)
 })
 
-test('note follows the personal voice style and enforces its summary and key-point markers', () => {
+test('note keeps the essence callout and warning block, and is written plainly', () => {
   const out = runPython(`
 import json, sys
 sys.path.insert(0, 'scripts')
 import course_note_generator as cg
-body = '''**情绪是怎么变成胃痛的？**
+body = '''> [!important] 一句话
+> 胃痛不全是饮食问题，很多时候是情绪在报警。
+
+## 为什么情绪会变成胃痛
 
 - 先讲现象：考试前、上台前容易胃痛。
   > 作者点题：胃其实是一个情绪器官。
@@ -84,16 +87,18 @@ body = '''**情绪是怎么变成胃痛的？**
   ① 交感神经兴奋，胃部血流减少
   ② 蠕动紊乱
   ③ 内脏敏感度升高
-  > 比喻：胃像一台被踩了刹车的发动机，油供不上、还抖。
+  > 说白了，胃像一台被踩了刹车的发动机，油供不上、还抖。
 
-🔺 坑：别把所有胃痛都赖到饮食头上，持续不适要就医。
+> [!note] 串起来就是
+> 情绪压力通过自主神经影响胃，所以胃痛是身体在报警。
 
-✅ 一句话总结：情绪压力通过自主神经影响胃，胃痛是身体在报警。
+> [!warning] 该较真的地方
+> 别把所有胃痛都赖到饮食头上，持续不适要就医。
 '''
 text = '逐字稿内容。' * 700
 normalized = cg.normalize_note_body(body)
 issues = cg.note_body_issues(normalized, text)
-incomplete = cg.note_body_issues(cg.normalize_note_body(body.replace('🔺 坑：别把所有胃痛都赖到饮食头上，持续不适要就医。', '')), text)
+incomplete = cg.note_body_issues(cg.normalize_note_body(body.replace('> [!warning] 该较真的地方', '> 这一节先略过')), text)
 note_md = cg.render_note_markdown({
   'title': '示例课程', 'author': '测试老师', 'bvid': 'BV1xx411c7mD', 'page': 1,
   'source': 'https://www.bilibili.com/video/BV1xx411c7mD/?p=1', 'duration': 70,
@@ -106,13 +111,14 @@ print(json.dumps({
 }, ensure_ascii=False))
 `)
   assert.deepEqual(out.issues, [])
-  assert.match(out.cleaned, /✅ 一句话总结/)
-  assert.match(out.cleaned, /🔺 坑：别把所有胃痛都赖到饮食头上/)
-  assert.match(out.cleaned, /① 交感神经兴奋/)
-  assert.ok(out.incomplete_issues.some((item) => item.includes('缺少 🔺')))
+  assert.match(out.cleaned, /\[!important\] 一句话/)
+  assert.match(out.cleaned, /\[!note\] 串起来就是/)
+  assert.match(out.cleaned, /\[!warning\] 该较真的地方/)
+  assert.match(out.cleaned, /说白了/)
+  assert.ok(out.incomplete_issues.some((item) => item.includes('缺少存疑块')))
   assert.match(out.note_md, /\[\[示例课程\|自动转写稿\]\]/)
   assert.match(out.note_md, /transcript: "\[\[示例课程\]\]"/)
-  assert.match(out.note_md, /format_version: 4/)
+  assert.match(out.note_md, /format_version: 5/)
 })
 
 test('legacy generated filenames migrate and wikilinks follow the rename', () => {

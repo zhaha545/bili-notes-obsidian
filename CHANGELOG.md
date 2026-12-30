@@ -2,8 +2,12 @@
 
 ## 未发布
 
-- 笔记整理改为个人记录风格：口语犀利、比喻、本质追问、`✅ 一句话总结`、`🔺 重点/避坑`，不再使用五段式模板。
-- 笔记 `format_version` 升级为 4；校验改为「正文充实 + 含 ✅ 总结 + 至少一处 🔺」，不满足时整篇返修。
+- 笔记改为「既要专业、又要说人话」：一条线顺着视频讲、关键机制讲透、发散融进正文、存疑块分事实/观点/推断，`format_version` 升到 5。
+- 引入 Obsidian 原生 Callout（`[!important]`/`[!note]`/`[!quote]`/`[!tip]`/`[!warning]`）只在关键处上色。
+- 校验放宽为「正文充实 + 有 Callout 结构 + 有存疑块」，不满足时整篇返修。
+- 修复 DeepSeek 偶发 `ConnectionError`：网络/超时/分块读取错误自动重试最多 3 次。
+- 修复子进程输出读取线程 `ValueError: I/O operation on closed file`，并避免 stdout/stderr 管道竞争。
+- 修复 DMG 构建脚本把旧版 DMG 打包进新安装包的问题（改用独立 staging 目录）。
 
 ## 1.0.0
 

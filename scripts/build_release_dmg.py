@@ -21,6 +21,7 @@ RELEASE_DIR = ROOT / ".release"
 APP_NAME = "链记"
 APP = RELEASE_DIR / f"{APP_NAME}.app"
 DMG = RELEASE_DIR / f"{APP_NAME}-1.0.0.dmg"
+STAGE_DIR = RELEASE_DIR / "dmg-root"
 ICON_MASTER = ROOT / "assets" / "app-icon.png"
 CONTENTS = APP / "Contents"
 MACOS = CONTENTS / "MacOS"
@@ -187,9 +188,16 @@ def main() -> None:
         plistlib.dump(info, handle)
     run(["/usr/bin/xattr", "-cr", str(APP)])
     run(["/usr/bin/codesign", "--force", "--deep", "--sign", "-", str(APP)])
+    if STAGE_DIR.exists():
+        shutil.rmtree(STAGE_DIR)
+    STAGE_DIR.mkdir(parents=True)
+    shutil.copytree(APP, STAGE_DIR / APP.name, symlinks=True)
+    for name in ("安装说明.txt", "配置 DeepSeek.command", "config.example.json"):
+        shutil.copy2(RELEASE_DIR / name, STAGE_DIR / name)
     if DMG.exists():
         DMG.unlink()
-    run(["/usr/bin/hdiutil", "create", "-volname", APP_NAME, "-srcfolder", str(RELEASE_DIR), "-ov", "-format", "UDZO", str(DMG)])
+    run(["/usr/bin/hdiutil", "create", "-volname", APP_NAME, "-srcfolder", str(STAGE_DIR), "-ov", "-format", "UDZO", str(DMG)])
+    shutil.rmtree(STAGE_DIR, ignore_errors=True)
     print(f"已生成：{DMG} ({DMG.stat().st_size / 1024 / 1024:.1f} MB)")
 
 

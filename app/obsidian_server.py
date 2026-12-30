@@ -180,26 +180,50 @@ def run_script(cmd: list, job: dict, stage_detector, timeout=None) -> str:
     def read_stderr():
         if not proc.stderr:
             return
-        for raw in proc.stderr:
-            line = raw.strip()
-            if not line:
-                continue
-            stderr_tail.append(line)
-            if len(stderr_tail) > 80:
-                del stderr_tail[:-80]
-            if line.startswith("{") and '"error"' in line:
-                add_job_log(job, line[-240:])
-                continue
-            detector = stage_detector(line)
-            if detector:
-                update_job(job, **detector)
-            if "正在" in line or "模型" in line or "失败" in line or "Error" in line:
-                add_job_log(job, line)
+        try:
+            for raw in proc.stderr:
+                line = raw.strip()
+                if not line:
+                    continue
+                stderr_tail.append(line)
+                if len(stderr_tail) > 80:
+                    del stderr_tail[:-80]
+                if line.startswith("{") and '"error"' in line:
+                    add_job_log(job, line[-240:])
+                    continue
+                detector = stage_detector(line)
+                if detector:
+                    update_job(job, **detector)
+                if "正在" in line or "模型" in line or "失败" in line or "Error" in line:
+                    add_job_log(job, line)
+        except (ValueError, OSError):
+            return
+
+    stdout_chunks = []
+
+    def read_stdout():
+        if not proc.stdout:
+            return
+        try:
+            data = proc.stdout.read()
+            if data:
+                stdout_chunks.append(data)
+        except (ValueError, OSError):
+            return
 
     reader = threading.Thread(target=read_stderr, daemon=True)
     reader.start()
-    stdout, _ = proc.communicate(timeout=timeout)
+    out_reader = threading.Thread(target=read_stdout, daemon=True)
+    out_reader.start()
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        raise RuntimeError("处理超时，已终止任务")
+    out_reader.join(timeout=2)
     reader.join(timeout=2)
+    stdout = "".join(stdout_chunks)
     with LOCK:
         ACTIVE_PROCESS = None
     if proc.returncode != 0:

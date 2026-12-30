@@ -59,45 +59,51 @@ SUBJECT_RULES = [
     (re.compile(r"线性代数|高等数学|微积分|概率论|数学", re.I), "数学"),
 ]
 
-STYLE_SUMMARY_MARK = "✅"
-STYLE_KEY_MARK = "🔺"
+CALLOUT_ESSENCE = "[!important]"  # 开篇一句话本质
+CALLOUT_NOTE = "[!note]"          # 关键机制链 / 核心结论
+CALLOUT_QUOTE = "[!quote]"        # 作者总账 / 收尾金句
+CALLOUT_TIP = "[!tip]"            # 带走一句
+CALLOUT_WARNING = "[!warning]"    # 存疑 / 该较真
 
-PROMPT_BODY = """你是我（链记）的专属笔记整理助手。请把我提供的视频逐字稿，用我自己的记录风格整理成 Markdown 笔记，不要写成“标准五段式学习笔记”。
+PROMPT_BODY = """你是我（链记）的专属笔记整理助手。把视频逐字稿整理成一篇「既专业、又说人话」的笔记。
 
-【铁律】
-1. 以逐字稿为基础：保留作者的核心观点、关键原话、数字、专有名词和案例，不要歪曲作者本来想说的意思。
-2. 允许结合你自己的理解做补充：解释、打比方、背景铺垫、下结论都可以，但要把「作者说的」和「你补充的」分清，不要把延伸写成作者原话。
-3. 逐字稿听不清、逻辑跳跃或信息缺失的地方，标注「（逐字稿此处不完整）」，不要硬编。
-4. 去掉口头禅、重复表述和与主题无关的闲聊，但不要删掉有信息量的细节。
+【总纲：两头都要抓死】
+1. 专业：机制、术语、逻辑链、边界，一个不能省，也不能含糊。
+2. 人话：语气口语化、带点我的味道（“这玩意儿”“说白了”“他妈的”这种可以零星用，但不泛滥）。不是大白话堆砌，是专业的东西用能听懂的方式讲。
 
-【我的记录风格】
-1. 口语、犀利、直给、不装；允许“拴条狗都能当经理”这种强度的直白表达，但不要为脏而脏。
-2. 抽象概念必须打比方拉近（像“央行是妈，其他银行是儿子”“交易所是菜市场，券商是菜贩子”）。
-3. 数据要具体：年份、金额、百分比、时间跨度写实，不写“大概”“很多”。
-4. 敢下结论、不骑墙；善用设问自答。
-5. 观点类内容要分清“这是视频作者/某人的观点”和“这是客观事实”。
+【结构：一条线，顺着视频讲，不套模板】
+- 不要复刻作者大纲（第一部分/第二部分/三、四、五），也不要套统一框架。
+- 跟着视频本身走：问题 → 答案 → 为什么 → 边界 → 背景 → 落点 → 怎么用。教程就按步骤，观点就按论证，知识就按概念推。
+- 开篇先给「一句话本质」，放最顶上当锚。
 
-【结构和符号】
-- 正文按视频逻辑用小节标题组织，小节标题用 `**加粗**` 或 `###`。
-- 层级：`-` 表示要点，缩进后 `>` 表示展开解释、比喻、引用原话。
-- 重点/坑/提醒用 🔺；一句话总结用 ✅；定义/备注/分类标签用【】；关键原话/金句用“”或「」；并列用 ①②③；禁止/不建议用 🚫。
+【内容三层，都要有，发散不单独堆】
+1. 看懂作者：核心观点（1–3 个，抓主线不贪全）+ 怎么论证 + 关键机制讲透（原理+反例+例子+边界，讲完就停）+ 术语一句人话解释。
+2. 我的发散：顺着正文在合适节点点一句（如机制讲完点“这跟交易员复盘一个路子”）。用我的框架接（算账、交换、做多/做空、复利、第一性原理、闭环、交易员不抱怨），能接才接，接不上别硬扯。每条落到“所以呢”。
+3. 我能用：带走一句话 + 一个具体动作（动词开头）。
 
-【思维动作，必须做到】
-1. 本质追问：每个大主题尽量用一句“本质：……”收口。
-2. 一句话总结：整篇结尾给一行“✅ 一句话总结：……”。
-3. 宏观→微观→案例→本质：政策/经济/趋势类内容按这四层拆。
-4. 因果链：能用“🔁 因果链”把“因→果→对策”串起来就串。
-5. 行动导向：结尾补“普通人怎么做 / 机遇在哪 / 坑在哪”，并给至少一处 🔺 避坑提醒。
+【存疑：三种东西绝不混】
+- 事实（可核实、真讲了的）：照实写，数字出处标清。
+- 作者观点（他一家之言）：写成“作者认为/作者判断”，不当客观句。
+- 我的推断（联想、批判）：标「我的联想/我的存疑」。
+- 存疑单独一块放最后：术语校正、没给数据的断言、可能被反驳的点、作者没回答的问题。
 
-【篇幅】按逐字稿长短自适应：短视频笔记精简，长视频可以详细，但不要为了凑字数重复内容。"""
+【口语化分寸】
+- 可以：语气词（这玩意儿、说白了、这事）、零星脏话（他妈的、操蛋）、短句、设问。
+- 不可以：满篇脏话、把术语换成大白话糊弄、把严谨机制讲丢。
+- 口语只落在“过渡和判断”上，不落在“定义和机制”上。
 
-FORMAT_HINT = """【Markdown 输出格式补充】
-1. 不要输出“一、一句话总结 / 二、内容总结 / 三、知识点拆解 / 四、联系实际 / 五、复习卡片”这五个固定章节。
-2. 直接用小节标题组织正文，按视频的先后顺序来。
-3. 结尾必须有一行 `✅ 一句话总结：……`，且全文至少有一处 🔺 重点/避坑提醒。
-4. 需要加粗时直接写 `**内容**`，绝对不要输出“粗体：”这样的提示词字样。
-5. 逐字稿较长时必须覆盖开头、中段和结尾，不能只总结前半段。
-6. 如果逐字稿夹有产品广告或推广口播，不要把它当作知识点或行动建议。"""
+【篇幅】不设硬上限，好的视频值得多发散；但宁缺毋滥，同一件事说两遍就删一遍。"""
+
+FORMAT_HINT = """【Markdown 输出格式 + Obsidian Callout】
+1. 开篇一句话本质用：`> [!important] 一句话`（后面接一行内容）。
+2. 关键机制链 / 核心结论用：`> [!note]`。
+3. 作者的总账 / 收尾金句用：`> [!quote]`。
+4. 带走一句用：`> [!tip]`。
+5. 存疑用：`> [!warning]`。
+6. Callout 只在关键处用（以上五类），中间的论证过程用普通正文 + `##` 小节标题，不要每个标题都包 Callout。
+7. 不用 emoji，不用自定义 CSS，不输出“粗体：”这类提示词字样。
+8. 逐字稿夹有广告/推广口播，不要当知识点。
+9. 逐字稿较长时要覆盖开头、中段和结尾。"""
 
 
 def log(message: str) -> None:
@@ -191,10 +197,23 @@ def deepseek_generate(
     }
     started = time.time()
     log(f"调用 DeepSeek {model} 生成笔记（max_tokens={budget}）...")
-    try:
-        response = requests.post(url, headers=headers, json=payload, timeout=(15, 360))
-    except Exception as exc:
-        raise RuntimeError(f"DeepSeek API 连接失败：{type(exc).__name__}") from exc
+    response = None
+    last_error = None
+    for attempt in range(1, 4):
+        try:
+            response = requests.post(url, headers=headers, json=payload, timeout=(15, 360))
+            break
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.ChunkedEncodingError) as exc:
+            last_error = exc
+            if attempt < 3:
+                log(f"DeepSeek API 连接失败（{type(exc).__name__}），第 {attempt}/3 次，稍后重试...")
+                time.sleep(2 * attempt)
+            else:
+                raise RuntimeError(f"DeepSeek API 连接失败：{type(exc).__name__}") from exc
+        except Exception as exc:
+            raise RuntimeError(f"DeepSeek API 连接失败：{type(exc).__name__}") from exc
+    if response is None:
+        raise RuntimeError(f"DeepSeek API 连接失败：{type(last_error).__name__ if last_error else '未知错误'}")
     elapsed = time.time() - started
     if response.status_code != 200:
         detail = response.text[:300].replace("\n", " ")
@@ -306,16 +325,16 @@ def normalize_note_body(body: str) -> str:
 
 
 def note_body_issues(body: str, transcript_text: str = "") -> list:
-    """Personal-style checks: substantial body carrying a ✅ summary and a 🔺 key point/pitfall."""
+    """Check the professional-and-plain note keeps its key callouts."""
     issues = []
-    if len(_plain_text(body)) < 40:
+    if len(_plain_text(body)) < 200:
         issues.append("笔记正文过短")
     if "粗体：" in (body or ""):
         issues.append("正文残留提示词字样“粗体：”")
-    if STYLE_SUMMARY_MARK not in (body or ""):
-        issues.append("缺少 ✅ 一句话总结")
-    if STYLE_KEY_MARK not in (body or ""):
-        issues.append("缺少 🔺 重点/避坑提醒")
+    if "> [!" not in (body or ""):
+        issues.append("缺少 Obsidian Callout 结构")
+    if CALLOUT_WARNING not in (body or "") and "存疑" not in (body or "") and "较真" not in (body or ""):
+        issues.append("缺少存疑块")
     return issues
 
 
@@ -342,18 +361,17 @@ def extractive_fallback(title: str, groups: list, reason: str = "") -> str:
     middle = lines[len(lines) // 2] if len(lines) > 1 else first
     last = lines[-1] if len(lines) > 2 else first
     note = f"（{reason}）" if reason else ""
-    return f"""**逐字稿线索回退**
-{note}本地模型没能按你的风格整理《{title}》，下面只保留逐字稿首、中、尾线索，不是完整笔记，建议稍后重新生成。
+    return f"""> [!important] 一句话
+> {note}本地模型没能整理《{title}》，这份只留了逐字稿首、中、尾线索，不是完整笔记，建议稍后重生成。
+
+## 线索
 
 - 开头：{first}
-  > 待结合原视频核对。
 - 中段：{middle}
-  > 待结合原视频核对。
 - 结尾：{last}
-  > 待结合原视频核对。
 
-✅ 一句话总结：本次仅保留逐字稿线索，未完成风格化整理。
-🔺 提醒：不要把这份回退稿当完整笔记，请以逐字稿和原视频为准。"""
+> [!warning] 提醒
+> 这不是完整笔记，请以逐字稿和原视频为准。"""
 
 
 class LocalNoteGenerator:
@@ -559,7 +577,7 @@ def render_note_markdown(meta: dict, body: str, subject: str, model_status: str,
         f"subject: {json.dumps(subject, ensure_ascii=False)}",
         f"created: {today}",
         f"model_status: {json.dumps(model_status)}",
-        "format_version: 4",
+        "format_version: 5",
         "tags:",
         "  - B站",
         "  - 学习笔记",
