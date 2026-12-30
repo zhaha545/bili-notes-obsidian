@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -202,6 +203,7 @@ def deepseek_generate(
         "max_tokens": budget,
         "system": system,
         "messages": [{"role": "user", "content": user}],
+        "stream": True,
     }
     started = time.time()
     log(f"调用 DeepSeek {model} 生成笔记（max_tokens={budget}）...")
@@ -214,51 +216,105 @@ def deepseek_generate(
             "Content-Type": "application/json",
             "x-api-key": key,
             "anthropic-version": "2023-06-01",
-            "Accept": "application/json",
+            "Accept": "text/event-stream",
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         }
         response = None
         for attempt in range(1, 4):
             try:
-                response = requests.post(url, headers=headers, json=payload, timeout=(15, 360))
-                break
+                response = requests.post(url, headers=headers, json=payload, timeout=(15, 360), stream=True)
             except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.ChunkedEncodingError) as exc:
                 last_error = exc
                 if attempt < 3:
                     log(f"DeepSeek API 连接失败（{type(exc).__name__}），第 {attempt}/3 次，稍后重试...")
                     time.sleep(2 * attempt)
+                    response = None
+                    continue
                 else:
                     log(f"第 {index} 个凭据连接失败，尝试下一个...")
+                    response = None
+                    break
             except Exception as exc:
                 raise RuntimeError(f"DeepSeek API 连接失败：{type(exc).__name__}") from exc
-        if response is None:
-            continue
-        if response.status_code == 200:
+            if response.status_code == 200:
+                break
+            last_detail = response.text[:300].replace("\n", " ")
+            text_upper = response.text.upper()
+            if response.status_code in (401, 403) or (response.status_code == 429 and "QUOTA" in text_upper):
+                reason = "失效" if response.status_code in (401, 403) else "额度用尽"
+                log(f"第 {index}/{len(candidates)} 个 DeepSeek 凭据{reason}（HTTP {response.status_code}），改用下一个...")
+                response = None
+                break
+            if response.status_code in (408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 529):
+                if attempt < 3:
+                    log(f"DeepSeek API 临时错误 HTTP {response.status_code}，第 {attempt}/3 次，稍后重试...")
+                    time.sleep(3 * attempt)
+                    response = None
+                    continue
+                log(f"第 {index}/{len(candidates)} 个凭据遇到 HTTP {response.status_code}，尝试下一个...")
+                response = None
+                break
+            raise RuntimeError(f"DeepSeek API 返回 HTTP {response.status_code}：{last_detail}")
+        if response is not None and response.status_code == 200:
             break
-        last_detail = response.text[:300].replace("\n", " ")
-        text_upper = response.text.upper()
-        if response.status_code in (401, 403) or (response.status_code == 429 and "QUOTA" in text_upper):
-            reason = "失效" if response.status_code in (401, 403) else "额度用尽"
-            log(f"第 {index}/{len(candidates)} 个 DeepSeek 凭据{reason}（HTTP {response.status_code}），改用下一个...")
-            response = None
-            continue
-        raise RuntimeError(f"DeepSeek API 返回 HTTP {response.status_code}：{last_detail}")
+        # 否则换下一个候选凭据继续
     if response is None or response.status_code != 200:
         raise RuntimeError(
             "DeepSeek 调用失败：" + (last_detail or (f"连接异常 {type(last_error).__name__}" if last_error else "没有可用凭据"))
         )
+    # Streaming avoids the gateway's 120-second no-response timeout (HTTP 524)
+    # on long transcripts, where the reasoning model takes a long time to think.
     elapsed = time.time() - started
+    parts = []
+    stop_reason = None
+    usage = {}
+    stream_error = None
     try:
-        data = response.json()
+        for raw in response.iter_lines(decode_unicode=False):
+            if not raw:
+                continue
+            try:
+                line = raw.decode("utf-8")
+            except Exception:
+                line = raw.decode("utf-8", "replace")
+            if not line.startswith("data:"):
+                continue
+            chunk = line[5:].strip()
+            if not chunk or chunk == "[DONE]":
+                continue
+            try:
+                event = json.loads(chunk)
+            except Exception:
+                continue
+            etype = event.get("type")
+            if etype == "content_block_delta":
+                delta = event.get("delta") or {}
+                if delta.get("type") == "text_delta" and isinstance(delta.get("text"), str):
+                    parts.append(delta["text"])
+                # thinking_delta / signature_delta are intentionally skipped
+            elif etype == "message_delta":
+                d = event.get("delta") or {}
+                if d.get("stop_reason"):
+                    stop_reason = d.get("stop_reason")
+                if isinstance(event.get("usage"), dict):
+                    usage.update(event["usage"])
+            elif etype == "message_start":
+                message = event.get("message") or {}
+                if isinstance(message.get("usage"), dict):
+                    usage.update(message["usage"])
+            elif etype == "error":
+                stream_error = event
     except Exception as exc:
-        raise RuntimeError("DeepSeek API 返回的不是 JSON") from exc
-    raw_debug = os.environ.get("BILI_DEEPSEEK_DEBUG_RAW", "").strip()
-    if raw_debug:
+        raise RuntimeError(f"DeepSeek 流式读取失败：{type(exc).__name__}") from exc
+    finally:
         try:
-            Path(raw_debug).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            response.close()
         except Exception:
             pass
-    stop_reason = data.get("stop_reason")
+    if stream_error:
+        detail = json.dumps(stream_error, ensure_ascii=False)[:300]
+        raise RuntimeError(f"DeepSeek 返回错误：{detail}")
+    elapsed = time.time() - started
     if stop_reason in ("max_tokens", "length"):
         if _allow_retry and budget < 60000:
             next_budget = min(60000, budget * 2)
@@ -268,30 +324,14 @@ def deepseek_generate(
                 max_tokens=max_tokens, _budget_override=next_budget, _allow_retry=False,
             )
         raise RuntimeError(f"DeepSeek 输出被 max_tokens={budget} 截断，未生成最终正文")
-    content = data.get("content")
-    parts = []
-    if isinstance(content, str):
-        parts.append(content)
-    elif isinstance(content, list):
-        for block in content:
-            if not isinstance(block, dict):
-                if isinstance(block, str):
-                    parts.append(block)
-                continue
-            if block.get("type") in ("thinking", "reasoning") or block.get("thinking"):
-                continue
-            if block.get("type") in (None, "text") and isinstance(block.get("text"), str):
-                parts.append(block["text"])
-    if not parts:
-        choices = data.get("choices") or []
-        if choices:
-            message = choices[0].get("message") or {}
-            if isinstance(message.get("content"), str):
-                parts.append(message["content"])
     text = "".join(parts).strip()
     if not text:
+        log(f"DeepSeek 流式返回没有正文（stop_reason={stop_reason}，usage={usage}）")
         raise RuntimeError("DeepSeek 没有返回正文")
-    log(f"DeepSeek 返回 {len(text)} 字，用时 {elapsed:.1f} 秒")
+    usage_text = ""
+    if usage:
+        usage_text = f"，输入 {usage.get('input_tokens', '?')} / 输出 {usage.get('output_tokens', '?')} tokens"
+    log(f"DeepSeek 返回 {len(text)} 字，用时 {elapsed:.1f} 秒{usage_text}")
     return text
 
 
@@ -453,7 +493,7 @@ class LocalNoteGenerator:
 只输出完整的、符合风格要求的 Markdown 笔记正文，不要解释过程。"""
         return self._generate(system, user, max_tokens=4800)
 
-    def _chunk_summaries(self, lines: list, chunk_chars: int = 7000) -> list:
+    def _chunk_summaries(self, lines: list, chunk_chars: int = 12000) -> list:
         chunks = []
         current = []
         size = 0
@@ -468,13 +508,40 @@ class LocalNoteGenerator:
             chunks.append("\n".join(current))
         summaries = []
         system = "你是严谨的学习笔记整理师。只依据给定逐字稿摘录，不编造，使用简体中文。"
+        cache_file = MODEL_CACHE.parent / "chunk-summaries.json"
+        cache = {}
+        if cache_file.exists():
+            try:
+                cache = json.loads(cache_file.read_text(encoding="utf-8"))
+            except Exception:
+                cache = {}
         for index, chunk in enumerate(chunks):
-            user = f"""以下是长逐字稿第 {index + 1}/{len(chunks)} 段。请按原顺序提取有信息量的内容：主题、关键观点、原因、步骤、数字、专有名词、案例和关键原话。不要添加逐字稿以外的知识；不确定处标“（逐字稿此处不完整）”。只输出简洁的 Markdown 列表。
+            cache_key = hashlib.sha256(("v2\n" + chunk).encode("utf-8")).hexdigest()
+            if cache.get(cache_key):
+                summaries.append(cache[cache_key])
+                continue
+            user = f"""以下是长逐字稿第 {index + 1}/{len(chunks)} 段。请按原顺序提取有信息量的内容：主题、关键观点、原因、步骤、数字、专有名词、案例和关键原话。不要添加逐字稿以外的知识；不确定处标“（逐字稿此处不完整）”。
+只输出简洁的 Markdown 列表；总字数控制在 600–900 字以内（最多 12 条），只留硬核干货，不写完整句子复述，不展开例子细节。
 
 逐字稿：
 {chunk}
 """
-            summaries.append(self._generate(system, user, max_tokens=1200).strip())
+            summary = self._generate(system, user, max_tokens=1200).strip()
+            if len(summary) > 2000:
+                kept, total = [], 0
+                for line in summary.splitlines():
+                    if total + len(line) + 1 > 2000:
+                        break
+                    kept.append(line)
+                    total += len(line) + 1
+                summary = "\n".join(kept).strip() or summary[:2000]
+            cache[cache_key] = summary
+            try:
+                cache_file.parent.mkdir(parents=True, exist_ok=True)
+                cache_file.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
+            summaries.append(summary)
         return summaries
 
     def generate(self, cache_payload: dict) -> dict:
@@ -515,8 +582,10 @@ UP主：{meta.get('author', '')}
             max_tokens = 1600
         elif plain_length < 6000:
             max_tokens = 3000
-        else:
+        elif plain_length < 18000:
             max_tokens = 4800
+        else:
+            max_tokens = 8000
         body = ""
         try:
             body = self._generate(system, user, max_tokens=max_tokens)
