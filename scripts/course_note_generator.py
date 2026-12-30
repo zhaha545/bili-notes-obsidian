@@ -129,18 +129,23 @@ def load_user_config() -> dict:
     return merged
 
 
-def resolve_deepseek_key() -> str:
-    """Resolve the model credential from the current environment or DSH's
-    existing local credential store. The value is never logged or written."""
-    for name in ("BILI_DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY", "CC_SWITCH_DSH_DEEPSEEK"):
+def resolve_deepseek_keys() -> list:
+    """Return candidate credentials in priority order (env → config → DSH store).
+
+    Several keys may be configured at once, and some of them expire or run out
+    of quota. Returning every candidate lets the caller fall through to the
+    next one instead of failing on the first bad key. Values are never logged.
+    """
+    keys = []
+    for name in ("BILI_DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY"):
         value = os.environ.get(name)
         if value:
-            return value
+            keys.append(value)
     config = load_user_config()
     for name in ("deepseek_api_key", "api_key", "DEEPSEEK_API_KEY"):
         value = config.get(name)
         if isinstance(value, str) and value.strip():
-            return value.strip()
+            keys.append(value.strip())
     credential_file = Path.home() / ".dsh" / ".credentials.yaml"
     if credential_file.exists():
         try:
@@ -148,13 +153,24 @@ def resolve_deepseek_key() -> str:
 
             data = yaml.safe_load(credential_file.read_text(encoding="utf-8")) or {}
             refs = data.get("refs") or {}
-            for name in ("CC_SWITCH_DSH_DEEPSEEK", "DEEPSEEK_API_KEY"):
+            for name in ("DEEPSEEK_API_KEY", "AI_XINJING_API_KEY", "CC_SWITCH_DSH_DEEPSEEK", "XXAPI_DEEPSEEK_API_KEY"):
                 value = refs.get(name)
                 if isinstance(value, str) and value:
-                    return value
+                    keys.append(value)
         except Exception as exc:
             raise RuntimeError(f"读取 DSH 模型凭据失败：{exc}") from exc
-    raise RuntimeError("未找到 DeepSeek API 凭据；请配置 DSH 的 CC_SWITCH_DSH_DEEPSEEK 或 BILI_DEEPSEEK_API_KEY")
+    deduped = []
+    for key in keys:
+        if key and key not in deduped:
+            deduped.append(key)
+    if not deduped:
+        raise RuntimeError("未找到 DeepSeek API 凭据；请配置 DSH 的 DEEPSEEK_API_KEY 或 BILI_DEEPSEEK_API_KEY")
+    return deduped
+
+
+def resolve_deepseek_key() -> str:
+    """First candidate credential (kept for callers that only need one)."""
+    return resolve_deepseek_keys()[0]
 
 
 def deepseek_generate(
@@ -174,7 +190,6 @@ def deepseek_generate(
     # the final Markdown. Keep enough headroom for both.
     budget = _budget_override or max(24000, int(max_tokens) * 4)
     budget = min(budget, 60000)
-    key = resolve_deepseek_key()
     base = base_url.rstrip("/")
     if base.endswith("/messages"):
         url = base
@@ -182,13 +197,6 @@ def deepseek_generate(
         url = base + "/messages"
     else:
         url = base + "/v1/messages"
-    headers = {
-        "Content-Type": "application/json",
-        "x-api-key": key,
-        "anthropic-version": "2023-06-01",
-        "Accept": "application/json",
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-    }
     payload = {
         "model": model,
         "max_tokens": budget,
@@ -197,27 +205,49 @@ def deepseek_generate(
     }
     started = time.time()
     log(f"调用 DeepSeek {model} 生成笔记（max_tokens={budget}）...")
+    candidates = resolve_deepseek_keys()
     response = None
     last_error = None
-    for attempt in range(1, 4):
-        try:
-            response = requests.post(url, headers=headers, json=payload, timeout=(15, 360))
-            break
-        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.ChunkedEncodingError) as exc:
-            last_error = exc
-            if attempt < 3:
-                log(f"DeepSeek API 连接失败（{type(exc).__name__}），第 {attempt}/3 次，稍后重试...")
-                time.sleep(2 * attempt)
-            else:
+    last_detail = ""
+    for index, key in enumerate(candidates, start=1):
+        headers = {
+            "Content-Type": "application/json",
+            "x-api-key": key,
+            "anthropic-version": "2023-06-01",
+            "Accept": "application/json",
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        }
+        response = None
+        for attempt in range(1, 4):
+            try:
+                response = requests.post(url, headers=headers, json=payload, timeout=(15, 360))
+                break
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.ChunkedEncodingError) as exc:
+                last_error = exc
+                if attempt < 3:
+                    log(f"DeepSeek API 连接失败（{type(exc).__name__}），第 {attempt}/3 次，稍后重试...")
+                    time.sleep(2 * attempt)
+                else:
+                    log(f"第 {index} 个凭据连接失败，尝试下一个...")
+            except Exception as exc:
                 raise RuntimeError(f"DeepSeek API 连接失败：{type(exc).__name__}") from exc
-        except Exception as exc:
-            raise RuntimeError(f"DeepSeek API 连接失败：{type(exc).__name__}") from exc
-    if response is None:
-        raise RuntimeError(f"DeepSeek API 连接失败：{type(last_error).__name__ if last_error else '未知错误'}")
+        if response is None:
+            continue
+        if response.status_code == 200:
+            break
+        last_detail = response.text[:300].replace("\n", " ")
+        text_upper = response.text.upper()
+        if response.status_code in (401, 403) or (response.status_code == 429 and "QUOTA" in text_upper):
+            reason = "失效" if response.status_code in (401, 403) else "额度用尽"
+            log(f"第 {index}/{len(candidates)} 个 DeepSeek 凭据{reason}（HTTP {response.status_code}），改用下一个...")
+            response = None
+            continue
+        raise RuntimeError(f"DeepSeek API 返回 HTTP {response.status_code}：{last_detail}")
+    if response is None or response.status_code != 200:
+        raise RuntimeError(
+            "DeepSeek 调用失败：" + (last_detail or (f"连接异常 {type(last_error).__name__}" if last_error else "没有可用凭据"))
+        )
     elapsed = time.time() - started
-    if response.status_code != 200:
-        detail = response.text[:300].replace("\n", " ")
-        raise RuntimeError(f"DeepSeek API 返回 HTTP {response.status_code}：{detail}")
     try:
         data = response.json()
     except Exception as exc:
