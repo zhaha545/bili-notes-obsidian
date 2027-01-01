@@ -10,6 +10,8 @@
 - 引入 Obsidian 原生 Callout 只在关键处上色
 - 修复 AI 视频被误分到「机器人」、心理视频被误分到「数学」的学科分类问题
 - DeepSeek 偶发网络连接失败时自动重试最多 3 次；某个 API Key 失效或额度用尽时，自动换下一个可用 Key 继续
+- 修复系统代理/VPN 导致 B 站下载报 SSL EOF 的问题：yt-dlp 直连 B 站
+- 默认 DeepSeek 接口地址更新为 `https://aixj.one`（可在配置里覆盖）
 - 修复处理日志读取崩溃，以及构建脚本把旧 DMG 打进新安装包的问题
 
 ![链记主界面](https://raw.githubusercontent.com/zhaha545/bili-notes-obsidian/main/assets/screenshots/app-top.png)
