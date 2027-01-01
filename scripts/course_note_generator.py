@@ -38,7 +38,7 @@ MODEL_CACHE = (Path(os.environ.get("BILI_NOTES_HOME", str(ROOT / ".cache"))).exp
 DEFAULT_MODEL = "mlx-community/Qwen2.5-7B-Instruct-4bit"
 DEFAULT_ENGINE = os.environ.get("BILI_NOTE_ENGINE", "deepseek")
 DEFAULT_DEEPSEEK_MODEL = os.environ.get("BILI_DEEPSEEK_MODEL", "deepseek-v4.1-flash")
-DEFAULT_DEEPSEEK_BASE_URL = os.environ.get("BILI_DEEPSEEK_BASE_URL", "https://aixj.top").rstrip("/")
+DEFAULT_DEEPSEEK_BASE_URL = os.environ.get("BILI_DEEPSEEK_BASE_URL", "https://aixj.one").rstrip("/")
 
 SUBJECT_RULES = [
     (re.compile(r"python", re.I), "Python编程"),

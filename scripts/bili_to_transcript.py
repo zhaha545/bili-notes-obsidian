@@ -137,6 +137,9 @@ def download_audio(url: str, work_dir: Path, cookies_from_browser: str, cookies_
         "no_warnings": True,
         "noprogress": True,
         "retries": 3,
+        # Bilibili is reachable directly; a broken system/VPN proxy makes the
+        # TLS handshake fail with "EOF occurred in violation of protocol".
+        "proxy": "",
     }
     if cookies_file:
         options["cookiefile"] = str(Path(cookies_file).expanduser())
